@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Barbara's Tarot Reader</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <meta name="theme-color" content="#2a1024" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tarot Reader" />
+    <style>
+      :root {
+        --plum: #2a1024;
+        --paper: #fffaf8;
+        --cream: #fff0e9;
+        --champagne: #f2dfb2;
+        --brown: #3a2218;
+        --olive: #725922;
+        --gold: #d6b769;
+        --gold-deep: #9d7826;
+        --rose: #a84d65;
+        --line: rgba(191, 155, 48, 0.3);
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(155deg, #130a12, #2a1024 54%, #38172b);
+        color: var(--paper);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+      h1, h2, h3, h4, .serif {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 500;
+      }
+      .shell { width: min(940px, 100%); margin: 0 auto; padding: 22px 18px 60px; }
+      header.top {
+        display: flex; gap: 14px; align-items: center; padding: 10px 0 22px;
+      }
+      .mark {
+        display: grid; width: 48px; height: 48px; flex: 0 0 auto; place-items: center;
+        border: 1px solid rgba(242, 223, 178, 0.55); border-radius: 50%;
+        background: linear-gradient(145deg, rgba(255,240,233,0.18), rgba(214,183,105,0.14));
+        color: var(--gold); font-family: Georgia, serif; font-size: 24px;
+      }
+      h1 { margin: 0; color: var(--cream); font-size: clamp(1.5rem, 3vw, 2.2rem); line-height: 1.05; }
+      .subtle { margin: 4px 0 0; color: rgba(253,252,251,0.72); font-size: 0.95rem; }
+
+      .card-panel {
+        border: 1px solid rgba(242, 223, 178, 0.24); border-radius: 12px;
+        background: rgba(255, 250, 248, 0.08); box-shadow: var(--shadow);
+        padding: 20px; margin-bottom: 22px;
+      }
+      .card-panel h2 { margin: 0 0 4px; color: var(--cream); font-size: 1.3rem; }
+      .panel-hint { margin: 0 0 16px; color: rgba(253,252,251,0.62); font-size: 0.9rem; }
+
+      .question-row { margin-bottom: 18px; }
+      .slots { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+      .slot { display: grid; gap: 6px; }
+      label { color: rgba(253,252,251,0.82); font-size: 0.78rem; font-weight: 800; }
+      input {
+        width: 100%; border: 1px solid rgba(242,223,178,0.26); border-radius: 9px;
+        background: rgba(10,6,10,0.44); color: var(--paper); padding: 11px 12px;
+        font: inherit; outline: none;
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+      }
+      input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(191,155,48,0.2); }
+      input.bad { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(168,77,101,0.25); }
+
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+      .btn {
+        display: inline-flex; min-height: 44px; align-items: center; justify-content: center;
+        gap: 8px; border: 1px solid rgba(191,155,48,0.36); border-radius: 9px;
+        padding: 10px 16px; background: rgba(253,252,251,0.08); color: var(--paper);
+        font-weight: 700; font: inherit; cursor: pointer;
+        transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+      }
+      .btn:hover { transform: translateY(-1px); border-color: rgba(191,155,48,0.75); background: rgba(253,252,251,0.14); }
+      .btn.primary {
+        border-color: var(--gold);
+        background: linear-gradient(145deg, #f7e7c3, var(--gold));
+        color: var(--brown); box-shadow: 0 10px 24px rgba(214,183,105,0.22);
+      }
+      .warn { min-height: 20px; margin-top: 10px; color: #f3c0cb; font-size: 0.9rem; }
+
+      /* ===== Reading output ===== */
+      .reading { display: none; }
+      .reading.show { display: block; }
+      .sheet {
+        border-radius: 12px; overflow: hidden; background: var(--paper);
+        color: var(--brown); box-shadow: var(--shadow);
+      }
+      .sheet-hero {
+        padding: clamp(26px, 5vw, 44px);
+        background: linear-gradient(135deg, #fff7f4, var(--paper) 48%, var(--champagne));
+      }
+      .kicker {
+        margin: 0 0 8px; color: var(--gold-deep); font-size: 0.76rem;
+        font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
+      }
+      .sheet-hero h2 { margin: 0; color: var(--brown); font-size: clamp(1.8rem, 4.5vw, 3rem); line-height: 1; }
+      .q-line { margin: 14px 0 0; font-style: italic; color: rgba(58,34,24,0.82); }
+
+      .sheet-section { padding: clamp(22px, 4vw, 36px); border-top: 1px solid rgba(61,47,0,0.1); }
+      .sheet-section h3 { margin: 0 0 14px; color: var(--brown); font-size: 1.4rem; }
+      .sheet-section.tint { background: #fffdf3; }
+      .body-text { color: rgba(61,47,0,0.86); font-size: 1.02rem; }
+      .body-text p { margin: 0 0 12px; }
+      .body-text p:last-child { margin-bottom: 0; }
+
+      .reading-cards { display: grid; gap: 18px; }
+      .reading-card {
+        display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 18px; align-items: start;
+        padding: 16px; border: 1px solid rgba(61,47,0,0.1); border-radius: 10px;
+        background: linear-gradient(145deg, rgba(255,250,248,0.95), rgba(255,240,233,0.7));
+        break-inside: avoid;
+      }
+      .tarot-card {
+        position: relative; display: grid; width: 120px; aspect-ratio: 0.62;
+        place-items: center; border: 1px solid rgba(191,155,48,0.68); border-radius: 9px;
+        background: linear-gradient(135deg, rgba(214,183,105,0.2), transparent 42%),
+          linear-gradient(145deg, #fffdf7, #fff0e9 52%, #f2dfb2);
+        color: var(--brown); box-shadow: 0 16px 30px rgba(61,47,0,0.16); text-align: center;
+      }
+      .tarot-card::before {
+        position: absolute; inset: 9px; border: 1px solid rgba(191,155,48,0.5);
+        border-radius: 6px; content: "";
+      }
+      .tarot-symbol { font-family: Georgia, serif; font-size: 2.2rem; line-height: 1; }
+      .tarot-name {
+        position: absolute; right: 10px; bottom: 12px; left: 10px;
+        font-size: 0.66rem; font-weight: 900; line-height: 1.15; text-transform: uppercase;
+      }
+      .card-copy .pos { margin: 0 0 2px; color: var(--rose); font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+      .card-copy h4 { margin: 0 0 8px; color: var(--brown); font-size: 1.25rem; }
+      .card-copy .keywords { margin: 0 0 8px; color: var(--olive); font-size: 0.86rem; font-weight: 700; }
+      .card-copy p { margin: 0; color: rgba(61,47,0,0.86); }
+
+      .closing {
+        background: linear-gradient(135deg, rgba(58,34,24,0.96), rgba(42,16,36,0.96));
+        color: var(--paper);
+      }
+      .closing h3 { color: var(--cream); }
+      .closing .body-text { color: rgba(253,252,251,0.86); }
+      .footer-note {
+        margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(253,247,220,0.18);
+        color: rgba(253,252,251,0.6); font-size: 0.82rem;
+      }
+      .out-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+
+      @media (max-width: 620px) {
+        .slots { grid-template-columns: 1fr; }
+        .reading-card { grid-template-columns: 1fr; }
+        .tarot-card { width: 110px; }
+      }
+      @media print {
+        body { background: #fff; }
+        body * { visibility: hidden; }
+        #sheet, #sheet * { visibility: visible; }
+        #sheet { position: absolute; top: 0; left: 0; width: 100%; box-shadow: none; border-radius: 0; }
+        .reading-card, .sheet-section, .sheet-hero { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="top">
+        <div class="mark" aria-hidden="true">B</div>
+        <div>
+          <h1>Barbara's Tarot Reader</h1>
+          <p class="subtle">Type your cards, get the meanings and a woven reading back.</p>
+        </div>
+      </header>
+
+      <section class="card-panel">
+        <h2>Your Spread</h2>
+        <p class="panel-hint">Enter your 5 cards — Past, Now, Future, Desire, To do. Start typing and pick from the list. Reversals aren't used — upright meanings only.</p>
+
+        <div class="question-row slot">
+          <label for="question">The question (optional)</label>
+          <input id="question" placeholder="e.g. What do I need to understand right now?" />
+        </div>
+
+        <div class="slots" id="slots"></div>
+
+        <div class="actions">
+          <button class="btn primary" id="generate" type="button">Reveal the reading</button>
+          <button class="btn" id="clear" type="button">Clear</button>
+          <button class="btn" id="surprise" type="button">Surprise me</button>
+        </div>
+        <div class="warn" id="warn" role="status" aria-live="polite"></div>
+
+        <datalist id="cardList"></datalist>
+      </section>
+
+      <section class="reading" id="reading" aria-live="polite">
+        <article class="sheet" id="sheet"></article>
+        <div class="out-actions">
+          <button class="btn" id="copyBtn" type="button">Copy as text</button>
+          <button class="btn primary" id="printBtn" type="button">Save as PDF / Print</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      /* ============================================================
+         CARD MEANINGS — all 78, upright only.
+         Each: keywords + a meaning written in Barbara's gentle voice.
+      ============================================================ */
+      const MEANINGS = {
+        "The Fool": { sym: "0", kw: "New beginnings, leap of faith, innocence, freedom", text: "A fresh chapter is opening and it asks for trust rather than certainty. You're being invited to step forward with an open heart, even without the whole map. Let curiosity lead and don't talk yourself out of the adventure." },
+        "The Magician": { sym: "I", kw: "Manifestation, willpower, skill, focus", text: "You already hold every tool you need — the talent, the resources, the timing are aligned. This is a moment to act with intention and turn an idea into something real. Focus your will on one clear aim." },
+        "The High Priestess": { sym: "II", kw: "Intuition, mystery, inner voice, stillness", text: "The answer is quiet and lives beneath the surface. Trust what you sense before you can fully explain it. Make space for stillness and let your intuition speak before you decide." },
+        "The Empress": { sym: "III", kw: "Nurturing, abundance, creativity, comfort", text: "A nourishing, fertile energy surrounds you — creativity, care, and growth all want to flourish. Tend yourself and your projects with warmth. What you nurture now will bloom." },
+        "The Emperor": { sym: "IV", kw: "Structure, stability, authority, boundaries", text: "Solid foundations and clear boundaries bring the security you're craving. Step into your own authority and create order out of the swirl. Steady structure is what frees you here." },
+        "The Hierophant": { sym: "V", kw: "Tradition, guidance, belief, learning", text: "There's wisdom in tradition, mentorship, and tried paths right now. A teacher, a community, or a shared belief can guide you. Honour what's stood the test of time before reinventing it." },
+        "The Lovers": { sym: "VI", kw: "Love, union, choices, alignment", text: "A meaningful connection or a values-based choice is at the heart of this. You're asked to choose from love and integrity, not fear. Align your decisions with what truly matters to you." },
+        "The Chariot": { sym: "VII", kw: "Determination, drive, willpower, victory", text: "Momentum is on your side when you stay focused and take the reins. Opposing pulls can be harnessed into one direction through sheer determination. Hold your course — you can win this." },
+        "Strength": { sym: "VIII", kw: "Courage, gentleness, patience, inner power", text: "True strength here is soft, not forceful — patience and compassion tame what feels wild. You have more quiet courage than you realise. Lead with a calm, steady heart." },
+        "The Hermit": { sym: "IX", kw: "Solitude, reflection, inner guidance, search", text: "Step back from the noise and turn inward for answers. A period of reflection or gentle solitude will light the way. The wisdom you seek is found in your own quiet." },
+        "Wheel of Fortune": { sym: "X", kw: "Cycles, change, fate, turning points", text: "The wheel is turning and a new cycle begins. Circumstances are shifting, often in your favour, so stay open. Move with the change rather than gripping the old shape of things." },
+        "Justice": { sym: "XI", kw: "Fairness, truth, balance, accountability", text: "Truth and fairness come to the surface, and cause meets effect. Be honest with yourself and weigh things clearly. A balanced, accountable choice now sets things right." },
+        "The Hanged Man": { sym: "XII", kw: "Pause, surrender, new perspective, release", text: "A pause is not a failure — it's an invitation to see things from a new angle. Let go of pushing and allow a different perspective to arrive. Surrender opens what force cannot." },
+        "Death": { sym: "XIII", kw: "Endings, transformation, release, renewal", text: "Something is ending so that something truer can begin — this is transformation, not loss. Let what's finished fall away with grace. Release makes room for renewal." },
+        "Temperance": { sym: "XIV", kw: "Balance, patience, blending, moderation", text: "Gentle balance and patience are your medicine now. Blend the opposing parts of your life into something harmonious and unhurried. Moderation and calm bring quiet healing." },
+        "The Devil": { sym: "XV", kw: "Attachment, habit, temptation, release", text: "Notice where you feel bound — a habit, a fear, an attachment that quietly limits you. The chains are looser than they seem. Naming what holds you is the first step to freedom." },
+        "The Tower": { sym: "XVI", kw: "Sudden change, upheaval, awakening, truth", text: "A sudden shake-up clears away what was built on shaky ground. It may feel abrupt, but it frees you from a false structure. What falls now needed to, and clearer truth follows." },
+        "The Star": { sym: "XVII", kw: "Hope, healing, renewal, faith", text: "After difficulty, a soft light of hope returns. This is healing, inspiration, and renewed faith in the future. Let yourself be gently optimistic — you're being guided home." },
+        "The Moon": { sym: "XVIII", kw: "Intuition, dreams, uncertainty, mystery", text: "Things aren't fully clear yet, and that's alright. Feelings, dreams, and intuition hold information the daylight mind can't. Move slowly through the fog and trust your inner compass." },
+        "The Sun": { sym: "XIX", kw: "Joy, success, vitality, clarity", text: "Warmth, clarity, and genuine joy are shining through. Success and ease are within reach, and your confidence is well placed. Let yourself enjoy this bright, open moment." },
+        "Judgement": { sym: "XX", kw: "Awakening, reckoning, renewal, calling", text: "A moment of clear seeing arrives — you're called to rise into a truer version of yourself. Reflect honestly on the past, forgive what's done, and answer the call forward. Renewal is here." },
+        "The World": { sym: "XXI", kw: "Completion, wholeness, achievement, fulfilment", text: "A cycle reaches a satisfying close and you stand in a sense of wholeness. Celebrate how far you've come. One chapter completes, ready to flow into the next." },
+
+        "Ace of Wands": { sym: "A♣", kw: "Inspiration, spark, new passion, potential", text: "A creative spark or fresh passion ignites. There's raw potential here begging to be acted on. Follow the energy that excites you — it's pointing somewhere worthwhile." },
+        "Two of Wands": { sym: "2♣", kw: "Planning, choices, vision, future", text: "You're standing at the edge of a wider world, planning your next move. The vision is yours to shape, so dare to think bigger. Choose a direction and begin mapping the way." },
+        "Three of Wands": { sym: "3♣", kw: "Expansion, foresight, progress, opportunity", text: "Your earlier efforts are setting sail and opportunity is on the horizon. Keep looking outward and forward. Growth and new ground are coming into view." },
+        "Four of Wands": { sym: "4♣", kw: "Celebration, home, harmony, milestone", text: "A moment of celebration, belonging, and stability arrives. Honour a milestone and the people who share it. Home and community offer real warmth now." },
+        "Five of Wands": { sym: "5♣", kw: "Friction, competition, tension, lively conflict", text: "There's some friction or clashing of wills in the mix — lively, but tiring. It's not deep conflict, just scattered energy. Find common ground and channel the heat into something useful." },
+        "Six of Wands": { sym: "6♣", kw: "Victory, recognition, confidence, success", text: "Recognition and a well-earned win are coming your way. Your efforts are being seen and appreciated. Walk tall and let yourself receive the praise." },
+        "Seven of Wands": { sym: "7♣", kw: "Standing firm, defending, courage, boundaries", text: "Hold your position and defend what matters to you. You have the higher ground even if it feels challenged. Stand your ground with calm conviction." },
+        "Eight of Wands": { sym: "8♣", kw: "Speed, momentum, news, swift movement", text: "Things accelerate — news, messages, and movement arrive quickly. Be ready to act as events pick up pace. The waiting is over and energy is flowing fast." },
+        "Nine of Wands": { sym: "9♣", kw: "Resilience, persistence, nearly there, courage", text: "You're tired but closer than you think — don't give up now. One last push of resilience sees it through. Protect your energy and keep faith in your stamina." },
+        "Ten of Wands": { sym: "10♣", kw: "Burden, responsibility, overload, completion", text: "You're carrying a heavy load and it's worth asking what you can set down. The finish line is near, but not everything is yours to hold. Delegate, lighten, and pace yourself." },
+        "Page of Wands": { sym: "P♣", kw: "Curiosity, enthusiasm, discovery, free spirit", text: "A spark of enthusiasm and discovery is stirring. Approach life with playful curiosity and try the thing that intrigues you. Fresh inspiration wants to be explored." },
+        "Knight of Wands": { sym: "Kn♣", kw: "Action, adventure, passion, boldness", text: "Bold, adventurous energy carries you forward. Act on your passion and take the leap you've been circling. Just balance the daring with a little patience." },
+        "Queen of Wands": { sym: "Q♣", kw: "Confidence, warmth, charisma, vitality", text: "Step into your warm, magnetic confidence. You can inspire and lead simply by being fully yourself. Radiate the courage and vitality that are naturally yours." },
+        "King of Wands": { sym: "K♣", kw: "Vision, leadership, drive, big picture", text: "Visionary leadership and bold direction are called for. Hold the big picture and inspire others toward it. Lead with conviction and creative fire." },
+
+        "Ace of Cups": { sym: "A♥", kw: "New love, emotion, openness, compassion", text: "An emotional new beginning flows in — love, tenderness, or creative feeling. Let your heart open and receive. Something nourishing wants to fill your cup." },
+        "Two of Cups": { sym: "2♥", kw: "Partnership, connection, harmony, mutual love", text: "A heartfelt connection or partnership blossoms. There's mutual care and genuine understanding here. Meet the other halfway and let the bond deepen." },
+        "Three of Cups": { sym: "3♥", kw: "Friendship, celebration, community, joy", text: "Friendship, joy, and shared celebration lift you. Lean into your circle and let yourself be supported. Good company is part of your medicine now." },
+        "Four of Cups": { sym: "4♥", kw: "Reflection, apathy, reassessment, contemplation", text: "You may feel a little withdrawn or dissatisfied, missing a gift right in front of you. Pause and reassess what truly nourishes you. A new offer deserves a second look." },
+        "Five of Cups": { sym: "5♥", kw: "Grief, loss, focus shift, recovery", text: "There's disappointment to acknowledge, but not everything has been lost. Honour the grief, then turn toward what remains. Two cups still stand behind you." },
+        "Six of Cups": { sym: "6♥", kw: "Nostalgia, memory, innocence, kindness", text: "Sweetness from the past returns — a memory, a reunion, a gentle kindness. Let warmth and innocence soften you. Reconnect with what once made you feel safe." },
+        "Seven of Cups": { sym: "7♥", kw: "Choices, imagination, options, clarity needed", text: "Many tempting options swirl, some real and some illusion. Don't let possibility scatter you. Get clear on what you actually want before you choose." },
+        "Eight of Cups": { sym: "8♥", kw: "Walking away, seeking more, transition, depth", text: "You're ready to leave behind what no longer fulfils you and seek something deeper. It takes courage to walk on. Trust the quiet pull toward something more meaningful." },
+        "Nine of Cups": { sym: "9♥", kw: "Contentment, wishes, satisfaction, gratitude", text: "A wish fulfilled — contentment and emotional satisfaction are yours. Savour what you've created. Let gratitude deepen the pleasure of this moment." },
+        "Ten of Cups": { sym: "10♥", kw: "Harmony, family, fulfilment, belonging", text: "Emotional harmony and a sense of belonging crown this reading. Love and togetherness are flowing. This is the warmth of a life that feels whole." },
+        "Page of Cups": { sym: "P♥", kw: "Tenderness, intuition, creativity, gentle news", text: "A gentle, intuitive message or creative idea arrives. Stay open to tenderness and playful imagination. Sweet, unexpected feeling may surprise you." },
+        "Knight of Cups": { sym: "Kn♥", kw: "Romance, charm, following the heart, ideals", text: "A romantic, heartfelt invitation comes — follow your feelings with grace. Lead with your ideals and your kindness. Let beauty and emotion guide your next step." },
+        "Queen of Cups": { sym: "Q♥", kw: "Compassion, intuition, nurturing, emotional depth", text: "Lead with compassion and deep emotional intelligence. Your sensitivity is a strength — for yourself and others. Trust your caring, intuitive heart." },
+        "King of Cups": { sym: "K♥", kw: "Calm, emotional balance, wisdom, support", text: "Emotional steadiness and calm wisdom steer you well. Hold your feelings with maturity rather than being swept away. Be the calm centre in the storm." },
+
+        "Ace of Swords": { sym: "A♠", kw: "Clarity, truth, breakthrough, new idea", text: "A clear mental breakthrough cuts through confusion. Truth and sharp insight are available — name things honestly. A decisive new idea opens the way." },
+        "Two of Swords": { sym: "2♠", kw: "Stalemate, decision, balance, weighing up", text: "You're caught between two choices, perhaps avoiding the decision. Take off the blindfold and look honestly at the facts and your feelings. Clarity comes when you stop stalling." },
+        "Three of Swords": { sym: "3♠", kw: "Heartache, release, honesty, healing", text: "There's sorrow or painful honesty to move through. Let the hurt be felt rather than buried — that's how it clears. Truth, though sharp, is the start of healing." },
+        "Four of Swords": { sym: "4♠", kw: "Rest, recovery, stillness, recuperation", text: "Your mind and body need genuine rest. Step back, recover, and let stillness restore you. This pause is necessary, not lazy — give yourself permission to heal." },
+        "Five of Swords": { sym: "5♠", kw: "Conflict, ego, winning at a cost, letting go", text: "A conflict may be won at a cost not worth paying. Ask whether being right is worth the harm. Sometimes walking away is the real victory." },
+        "Six of Swords": { sym: "6♠", kw: "Transition, moving on, calmer waters, recovery", text: "You're moving away from troubled waters toward calmer ground. The hardest part is behind you. Allow the gentle transition to carry you somewhere more peaceful." },
+        "Seven of Swords": { sym: "7♠", kw: "Strategy, discretion, caution, independence", text: "A careful, strategic approach serves you — not everything needs to be shared. Be discerning about whom you trust. Act with integrity and a little quiet cleverness." },
+        "Eight of Swords": { sym: "8♠", kw: "Feeling stuck, self-limit, perspective, freedom", text: "You feel trapped, but the restriction is more in the mind than in reality. The bindings are loosely tied. Shift your perspective and you'll find the way out is open." },
+        "Nine of Swords": { sym: "9♠", kw: "Worry, anxiety, fears, reassurance", text: "Anxiety and night-time worries are weighing heavily. Many of these fears are larger in the dark than in daylight. Speak them aloud and let reassurance in — you're not alone." },
+        "Ten of Swords": { sym: "10♠", kw: "Ending, rock bottom, release, dawn ahead", text: "A painful situation reaches its end — and that ending is also relief. The worst is finished now. From here, the only way is up, and a new dawn follows." },
+        "Page of Swords": { sym: "P♠", kw: "Curiosity, new ideas, alertness, truth-seeking", text: "A curious, questioning energy sharpens your mind. Stay alert and seek the truth of the matter. Fresh information or a frank conversation is on the way." },
+        "Knight of Swords": { sym: "Kn♠", kw: "Drive, focus, fast action, ambition", text: "Fast, focused, ambitious energy charges ahead. Pursue your aim with directness — just temper haste with a moment's thought. Cut to the point and act." },
+        "Queen of Swords": { sym: "Q♠", kw: "Clarity, honesty, independence, sharp wit", text: "Lead with clear-eyed honesty and healthy boundaries. Your insight cuts cleanly through nonsense. Speak your truth with grace and stay true to yourself." },
+        "King of Swords": { sym: "K♠", kw: "Logic, authority, clarity, fair judgement", text: "Clear thinking and fair judgement guide you now. Lead with reason, principle, and intellectual honesty. Make the decision the facts support." },
+
+        "Ace of Pentacles": { sym: "A♦", kw: "Opportunity, prosperity, new venture, security", text: "A tangible new opportunity — work, money, or a fresh venture — is offered. There's real potential to build something lasting. Plant this seed with care and it will grow." },
+        "Two of Pentacles": { sym: "2♦", kw: "Balance, juggling, adaptability, priorities", text: "You're juggling several demands and managing the balance with skill. Stay flexible and keep your priorities clear. Find the rhythm rather than dropping anything." },
+        "Three of Pentacles": { sym: "3♦", kw: "Teamwork, skill, collaboration, building", text: "Collaboration and shared skill bring something solid into being. Your contribution is valued — work with others. Together you're building well." },
+        "Four of Pentacles": { sym: "4♦", kw: "Security, holding on, saving, boundaries", text: "You're holding on tightly to what feels secure. A little caution is wise, but notice if you're gripping too hard. Safety and openness can coexist." },
+        "Five of Pentacles": { sym: "5♦", kw: "Hardship, worry, support nearby, perseverance", text: "A patch of difficulty or feeling left out in the cold is present. But help is closer than it appears — there's light through the window. Reach out; support is there." },
+        "Six of Pentacles": { sym: "6♦", kw: "Generosity, giving and receiving, balance, fairness", text: "There's a healthy flow of giving and receiving. Whether you offer help or accept it, let the exchange be balanced. Generosity returns to you." },
+        "Seven of Pentacles": { sym: "7♦", kw: "Patience, investment, long view, assessment", text: "Your efforts are growing, but the harvest needs more time. Pause to assess what's working before pushing on. Patience now pays off later." },
+        "Eight of Pentacles": { sym: "8♦", kw: "Dedication, craftsmanship, skill-building, focus", text: "Steady, focused effort refines your skill. Devote yourself to the craft and the details. Mastery is built one careful step at a time." },
+        "Nine of Pentacles": { sym: "9♦", kw: "Independence, comfort, self-reliance, reward", text: "You've earned comfort and a sense of self-sufficient ease. Enjoy the fruits of your own efforts. This is well-being you built yourself." },
+        "Ten of Pentacles": { sym: "10♦", kw: "Legacy, stability, family wealth, lasting security", text: "Long-term security, family, and legacy come into focus. What you build now has lasting roots. Enjoy the stability and the foundations beneath you." },
+        "Page of Pentacles": { sym: "P♦", kw: "Study, ambition, new plans, groundwork", text: "A studious, grounded energy starts something practical. Lay the groundwork and learn what you need. A worthwhile plan is taking its first shape." },
+        "Knight of Pentacles": { sym: "Kn♦", kw: "Diligence, reliability, patience, steady progress", text: "Slow, steady, dependable effort wins here. Keep your routines and follow through methodically. Reliability is your superpower now." },
+        "Queen of Pentacles": { sym: "Q♦", kw: "Nurturing, practical, abundance, grounded care", text: "Care for yourself and others in practical, grounded ways. Nurture home, body, and resources with warmth. You can be both generous and well-resourced." },
+        "King of Pentacles": { sym: "K♦", kw: "Abundance, security, leadership, providing", text: "Stable, abundant, capable energy supports you. Lead with practicality and generosity. You have what it takes to build and provide securely." }
+      };
+
+      const CARD_NAMES = Object.keys(MEANINGS);
+
+      const POSITIONS = [
+        "The past",
+        "Now",
+        "The future",
+        "Your desire",
+        "What to do"
+      ];
+
+      /* ---------- normalise / fuzzy match typed names ---------- */
+      function normalise(s) {
+        return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      }
+      const NORM_INDEX = {};
+      CARD_NAMES.forEach((n) => { NORM_INDEX[normalise(n)] = n; });
+
+      function matchCard(input) {
+        const n = normalise(input);
+        if (!n) return null;
+        if (NORM_INDEX[n]) return NORM_INDEX[n];
+        // try "5 of cups" -> "five of cups", and roman/number tolerance
+        const numWords = { "1": "ace", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten" };
+        let alt = n.replace(/\b(\d+)\b/g, (m) => numWords[m] || m);
+        if (NORM_INDEX[alt]) return NORM_INDEX[alt];
+        // forgive a missing "the"
+        if (NORM_INDEX["the " + n]) return NORM_INDEX["the " + n];
+        // unique partial match
+        const hits = CARD_NAMES.filter((name) => normalise(name).includes(n));
+        if (hits.length === 1) return hits[0];
+        return null;
+      }
+
+      /* ---------- build the input slots ---------- */
+      const slotsEl = document.getElementById("slots");
+      const NUM_SLOTS = 5;
+      for (let i = 0; i < NUM_SLOTS; i++) {
+        const wrap = document.createElement("div");
+        wrap.className = "slot";
+        const optional = i >= NUM_SLOTS ? " (optional)" : "";
+        wrap.innerHTML =
+          '<label for="card' + i + '">Card ' + (i + 1) + " — " + POSITIONS[i] + optional + "</label>" +
+          '<input id="card' + i + '" list="cardList" autocomplete="off" placeholder="Type a card name…" />';
+        slotsEl.appendChild(wrap);
+      }
+
+      document.getElementById("cardList").innerHTML =
+        CARD_NAMES.map((n) => '<option value="' + n + '"></option>').join("");
+
+      const inputs = Array.from(slotsEl.querySelectorAll("input"));
+      const warn = document.getElementById("warn");
+
+      /* ---------- helpers ---------- */
+      function esc(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function gatherCards() {
+        const result = [];
+        const unknown = [];
+        inputs.forEach((input, i) => {
+          const raw = input.value.trim();
+          input.classList.remove("bad");
+          if (!raw) return;
+          const match = matchCard(raw);
+          if (match) {
+            result.push({ pos: POSITIONS[i], name: match, ...MEANINGS[match] });
+          } else {
+            unknown.push(raw);
+            input.classList.add("bad");
+          }
+        });
+        return { result, unknown };
+      }
+
+      /* ---------- the woven overall reading ---------- */
+      function buildOverall(cards, question) {
+        const suitOf = (name) => {
+          if (/Wands/.test(name)) return "Wands";
+          if (/Cups/.test(name)) return "Cups";
+          if (/Swords/.test(name)) return "Swords";
+          if (/Pentacles/.test(name)) return "Pentacles";
+          return "Major";
+        };
+        const counts = { Wands: 0, Cups: 0, Swords: 0, Pentacles: 0, Major: 0 };
+        cards.forEach((c) => counts[suitOf(c.name)]++);
+
+        const lines = [];
+
+        if (question) {
+          lines.push("You asked: <em>" + esc(question) + "</em> — and the cards answer as one connected story rather than separate fragments.");
+        } else {
+          lines.push("Read these cards as one connected story rather than separate fragments. Together they describe a single movement of energy.");
+        }
+
+        // tone from dominant suit / majors
+        const majors = counts.Major;
+        if (majors >= Math.ceil(cards.length / 2)) {
+          lines.push("With so many Major Arcana present, this is a significant moment — these aren't small everyday matters but a meaningful turning point in your wider story. Pay attention; life is asking something real of you.");
+        }
+        const suitMsg = {
+          Wands: "A strong thread of Wands brings passion, drive, and creative momentum — this is a time for action and inspired energy.",
+          Cups: "A strong thread of Cups makes this deeply emotional and relational — feelings, love, and intuition are at the centre.",
+          Swords: "A strong thread of Swords places this in the realm of mind and truth — clear thinking, honest words, and decisions matter most.",
+          Pentacles: "A strong thread of Pentacles roots this in the practical world — work, money, body, and tangible security are in focus."
+        };
+        const dominant = ["Wands", "Cups", "Swords", "Pentacles"].sort((a, b) => counts[b] - counts[a])[0];
+        if (counts[dominant] >= Math.max(2, Math.ceil(cards.length / 2))) {
+          lines.push(suitMsg[dominant]);
+        }
+
+        // arc: first -> middle -> last
+        const first = cards[0];
+        const last = cards[cards.length - 1];
+        let arc = "At the heart of it sits <strong>" + esc(first.name) + "</strong> — " + firstSentence(first.text).toLowerCase();
+        if (cards.length >= 3) {
+          arc += " The cards in between show where the pressure and the support are sitting right now.";
+        }
+        arc += " It moves toward <strong>" + esc(last.name) + "</strong>, suggesting the direction this is heading: " + firstSentence(last.text).toLowerCase();
+        lines.push(arc);
+
+        // gentle synthesis close
+        lines.push("Taken together, the reading invites you to meet this with honesty and gentleness. Take what lands, leave what doesn't, and let one clear, kind next step be enough.");
+
+        return lines.map((l) => "<p>" + l + "</p>").join("");
+      }
+
+      function firstSentence(text) {
+        const m = String(text).match(/^[^.!?]*[.!?]/);
+        return m ? m[0].trim() : text;
+      }
+
+      /* ---------- render ---------- */
+      const readingEl = document.getElementById("reading");
+      const sheet = document.getElementById("sheet");
+      let lastCards = [], lastQuestion = "";
+
+      function render(cards, question) {
+        lastCards = cards; lastQuestion = question;
+        const dateStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+        const cardHtml = cards.map((c) =>
+          '<article class="reading-card">' +
+            '<div class="tarot-card" aria-label="' + esc(c.name) + '">' +
+              '<div class="tarot-symbol">' + esc(c.sym) + "</div>" +
+              '<div class="tarot-name">' + esc(c.name) + "</div>" +
+            "</div>" +
+            '<div class="card-copy">' +
+              '<p class="pos">' + esc(c.pos) + "</p>" +
+              "<h4>" + esc(c.name) + "</h4>" +
+              '<p class="keywords">' + esc(c.kw) + "</p>" +
+              "<p>" + esc(c.text) + "</p>" +
+            "</div>" +
+          "</article>"
+        ).join("");
+
+        sheet.innerHTML =
+          '<header class="sheet-hero">' +
+            '<p class="kicker">Barbara Ford-Hammond · ' + esc(dateStr) + "</p>" +
+            "<h2>Your Tarot Reading</h2>" +
+            (question ? '<p class="q-line">"' + esc(question) + '"</p>' : "") +
+          "</header>" +
+          '<section class="sheet-section tint">' +
+            "<h3>Overall Reading</h3>" +
+            '<div class="body-text">' + buildOverall(cards, question) + "</div>" +
+          "</section>" +
+          '<section class="sheet-section">' +
+            "<h3>The Cards</h3>" +
+            '<div class="reading-cards">' + cardHtml + "</div>" +
+          "</section>" +
+          '<section class="sheet-section closing">' +
+            "<h3>A Closing Word</h3>" +
+            '<div class="body-text"><p>However the cards landed, you remain the author of your own life. Let this reading be a gentle mirror, not a verdict — keep what feels true and let the rest go softly.</p></div>' +
+            '<p class="footer-note">Tarot is offered as reflective guidance, not medical, legal, or financial advice.</p>' +
+          "</section>";
+
+        readingEl.classList.add("show");
+        readingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      /* ---------- plain text for copying ---------- */
+      function buildText(cards, question) {
+        const out = ["YOUR TAROT READING", new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })];
+        if (question) out.push("", "Question: " + question);
+        out.push("", "OVERALL READING", stripHtml(buildOverall(cards, question)));
+        out.push("", "THE CARDS");
+        cards.forEach((c, i) => {
+          out.push("", (i + 1) + ". " + c.pos.toUpperCase() + " — " + c.name, "Keywords: " + c.kw, c.text);
+        });
+        out.push("", "Tarot is reflective guidance only. You remain the author of your own life.");
+        return out.join("\n");
+      }
+      function stripHtml(html) {
+        const d = document.createElement("div");
+        d.innerHTML = html.replace(/<\/p>/g, "\n\n").replace(/<[^>]+>/g, "");
+        return d.textContent.trim();
+      }
+
+      /* ---------- actions ---------- */
+      document.getElementById("generate").addEventListener("click", () => {
+        const { result, unknown } = gatherCards();
+        if (result.length < 5 && unknown.length === 0) {
+          warn.textContent = "Please enter at least 5 cards.";
+          return;
+        }
+        if (unknown.length) {
+          warn.textContent = "Couldn't recognise: " + unknown.join(", ") + ". Check the spelling or pick from the list.";
+          return;
+        }
+        warn.textContent = "";
+        render(result, document.getElementById("question").value.trim());
+      });
+
+      document.getElementById("clear").addEventListener("click", () => {
+        inputs.forEach((i) => { i.value = ""; i.classList.remove("bad"); });
+        document.getElementById("question").value = "";
+        warn.textContent = "";
+        readingEl.classList.remove("show");
+      });
+
+      document.getElementById("surprise").addEventListener("click", () => {
+        const pool = CARD_NAMES.slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        inputs.forEach((input, i) => {
+          input.classList.remove("bad");
+          input.value = i < 6 ? pool[i] : "";
+        });
+        warn.textContent = "";
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", async () => {
+        const text = buildText(lastCards, lastQuestion);
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById("copyBtn").textContent = "Copied ✓";
+          setTimeout(() => { document.getElementById("copyBtn").textContent = "Copy as text"; }, 1800);
+        } catch (e) {
+          const a = document.createElement("textarea");
+          a.value = text; document.body.appendChild(a); a.select();
+          document.execCommand("copy"); a.remove();
+          document.getElementById("copyBtn").textContent = "Copied ✓";
+          setTimeout(() => { document.getElementById("copyBtn").textContent = "Copy as text"; }, 1800);
+        }
+      });
+
+      document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+      /* register service worker so it installs and works offline on the phone */
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("sw.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
